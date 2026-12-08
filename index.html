@@ -95,8 +95,8 @@ aside:before,aside:after,.brand,.mini,.reset{display:none}
 .nav{flex-direction:column;gap:2px;padding:5px 4px;font-size:10.5px;text-align:center;flex:1}.nav:hover{transform:none}.nav .ic{width:30px;height:30px;font-size:15px}.lockb{margin-top:0}
 main{padding-bottom:110px}
 }
-#lock{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:linear-gradient(160deg,#1a0b5e,#4f2bff 45%,#ff2fd6);overflow:auto;padding:16px;color:#fff}
-#lock.on{display:flex}
+#lock,#login{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:linear-gradient(160deg,#1a0b5e,#4f2bff 45%,#ff2fd6);overflow:auto;padding:16px;color:#fff}
+#lock.on,#login.on{display:flex}
 .bl{position:absolute;border-radius:50% 40% 60% 45%;animation:mo 9s ease-in-out infinite;transition:transform .5s ease-out;pointer-events:none}
 .bl.a{width:440px;height:440px;background:linear-gradient(135deg,#4f2bff,#ff2fd6);top:-140px;right:-110px;opacity:.75;transform:translate(calc(var(--mx,0)*-50px),calc(var(--my,0)*-50px))}
 .bl.b{width:380px;height:320px;background:linear-gradient(135deg,#ff2fd6,#ff9f5a);bottom:-120px;left:-100px;opacity:.8;animation-delay:-3s;transform:translate(calc(var(--mx,0)*60px),calc(var(--my,0)*60px))}
@@ -140,6 +140,9 @@ tr.pulse td{animation:pu 1.4s}
 .badge{background:#fff;color:#c21fb0;border-radius:99px;font-size:11px;font-weight:700;padding:1px 7px;position:absolute;right:12px;top:50%;transform:translateY(-50%)}
 @media(max-width:820px){.inst{display:none}.nav .badge{top:2px;right:calc(50% - 28px);transform:none}}
 @media (prefers-reduced-motion:reduce){.bl{animation:none;transition:none}.dots.shake{animation:none}.nav{transition:none}.toast,.alert,.pop,.bar i,tr.pulse td{animation:none}}
+.gbtn{background:#fff;color:#1c1540;border:0;border-radius:99px;padding:13px 18px;font:700 15px "Trebuchet MS",system-ui,sans-serif;width:100%;display:flex;gap:10px;justify-content:center;align-items:center;cursor:pointer;margin-top:18px;box-shadow:0 8px 22px rgba(20,5,80,.35);transition:transform .1s}
+.gbtn:active{transform:scale(.97)}
+#lgm{min-height:20px;font-size:13px;color:#ffe3f5;margin-top:12px}
 </style>
 </head>
 <body>
@@ -153,6 +156,8 @@ tr.pulse td{animation:pu 1.4s}
 <div class="lk"><i class="mark">💜</i><div class="clock" id="lc"></div><small id="ld"></small>
 <h2 id="lt"></h2><p id="ls"></p><div class="dots" id="dots"></div><div id="lm" role="status"></div><div class="pad" id="pad"></div>
 <div class="row" style="justify-content:center;margin-top:14px"><button class="lkb" id="lskip" onclick="skipLock()">Agora não</button><button class="lkb" id="lfg" onclick="forgot()">Esqueci meu PIN</button></div></div></div>
+<div id="login" role="dialog" aria-label="Entrar"><i class="bl a"></i><i class="bl b"></i><i class="bl c"></i><div class="lk"><i class="mark">💜</i><h2>Meu Bolso</h2><p>Entre com sua conta Google para guardar seus dados na nuvem e acessar de qualquer aparelho.</p><button class="gbtn" id="gbtn"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button><div id="lgm" role="status"></div></div></div>
+<script src="firebase-config.js"></script>
 <script>
 const $=s=>document.querySelector(s),K="fin-pessoal-v1";
 const h=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -177,7 +182,7 @@ fiis:[{id:uid(),ticker:"MXRF11",qty:200,price:9.6,div:0.1},{id:uid(),ticker:"HGL
 sav:[{id:uid(),name:"CDB liquidez diária",val:6500},{id:uid(),name:"Tesouro Selic",val:3000}]}}
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.tx)S=seed();
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(window.cloudOn){try{localStorage.setItem("fin-dirty","1")}catch(e){}window.cloudPush&&window.cloudPush()}};
 let view="dash",ym=nowYM,flt="all",simT=1000,rst=false;
 const inM=(t,m)=>t.rec?t.date.slice(0,7)<=m:t.date.slice(0,7)===m;
 const tot=m=>{const r={ganho:0,fixo:0,avulso:0};S.tx.filter(t=>inM(t,m)).forEach(t=>r[t.type]+=t.val);r.gasto=r.fixo+r.avulso;r.saldo=r.ganho-r.gasto;return r};
@@ -248,7 +253,7 @@ function savv(){const s=savT(),f=fiiT().inv,all=s+f||1;return`<div class="top"><
 function resetAll(){if(!rst){rst=true;render();return}rst=false;S={tx:[],goals:[],fiis:[],sav:[]};save();render()}
 function render(){
 const nb=alerts().filter(x=>x.c!=="ok").length,t0=tot(nowYM),pc=t0.ganho?Math.min(t0.gasto/t0.ganho*100,100):0;
-$("#nav").innerHTML=`<div class="brand"><i class="mark">💜</i><div><b>Meu Bolso</b><small>${greet()}!</small></div></div><div class="mini"><small>Saldo de ${mLabel(nowYM,1)}</small><b>${R(t0.saldo)}</b><div class="bar"><i style="width:${pc}%"></i></div><small style="margin-top:6px">${pc.toFixed(0)}% da renda já gasta</small></div>`+NAV.map(([k,i,l])=>`<button class="nav ${view===k?"on":""}" onclick="go('${k}')"><i class="ic">${i}</i><span>${l}</span>${k==="dash"&&nb?`<b class="badge">${nb}</b>`:""}</button>`).join("")+`<button class="nav lockb inst" onclick="installGuide()"><i class="ic">📲</i><span>Instalar</span></button><button class="nav" onclick="lockNow()"><i class="ic">🔒</i><span>${PIN?"Bloquear":"Criar PIN"}</span></button><button class="reset" onclick="resetAll()">${rst?"Clique de novo para apagar tudo":"Limpar todos os dados"}</button>`;
+$("#nav").innerHTML=`<div class="brand"><i class="mark">💜</i><div><b>Meu Bolso</b><small>${greet()}!</small></div></div><div class="mini"><small>Saldo de ${mLabel(nowYM,1)}</small><b>${R(t0.saldo)}</b><div class="bar"><i style="width:${pc}%"></i></div><small style="margin-top:6px">${pc.toFixed(0)}% da renda já gasta</small></div>`+NAV.map(([k,i,l])=>`<button class="nav ${view===k?"on":""}" onclick="go('${k}')"><i class="ic">${i}</i><span>${l}</span>${k==="dash"&&nb?`<b class="badge">${nb}</b>`:""}</button>`).join("")+`<button class="nav lockb inst" onclick="accountForm()"><i class="ic">👤</i><span>Conta</span></button><button class="nav inst" onclick="installGuide()"><i class="ic">📲</i><span>Instalar</span></button><button class="nav" onclick="lockNow()"><i class="ic">🔒</i><span>${PIN?"Bloquear":"Criar PIN"}</span></button><button class="reset" onclick="resetAll()">${rst?"Clique de novo para apagar tudo":"Limpar todos os dados"}</button>`;
 $("#app").innerHTML={dash,tx:txv,goals:goalsv,fii:fiiv,sav:savv}[view]()}
 const hash=async p=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("bolso:"+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return"b"+btoa("bolso:"+p)}};
 let PIN=null;try{PIN=localStorage.getItem("fin-pin")}catch(e){}
@@ -286,7 +291,12 @@ function tick(){const d=new Date();$("#lc").textContent=d.toLocaleTimeString("pt
 $("#pad").innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="key('${n}')">${n}</button>`).join("")+`<span></span><button onclick="key('0')">0</button><button onclick="key('b')" aria-label="Apagar">⌫</button>`;
 $("#lock").addEventListener("pointermove",e=>{const l=$("#lock");l.style.setProperty("--mx",(e.clientX/innerWidth-.5).toFixed(3));l.style.setProperty("--my",(e.clientY/innerHeight-.5).toFixed(3))});
 setInterval(tick,1000);
-let lastId="";
+let lastId="",syncSt="☁️ Local";
+function setSync(t){syncSt=t;const e=$("#sync");if(e)e.textContent=t}
+function setData(o){S={tx:[],goals:[],fiis:[],sav:[],...o};try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}
+function exportBk(){const b=new Blob([JSON.stringify(S)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="meu-bolso-backup.json";document.body.appendChild(a);a.click();a.remove();toast("Backup exportado ✓")}
+function importBk(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.tx))throw 0;setData(o);save();closeM();toast("Backup importado ✓")}catch(e){toast("Arquivo de backup inválido","d")}};r.readAsText(f)}
+function accountForm(){const u=window.fbUser;$("#mb").innerHTML=`<h3>Minha conta</h3>${u?`<div class="alert"><i class="ai">👤</i><div class="grow"><b>${h(u.displayName||"Conta Google")}</b><div class="muted">${h(u.email||"")}</div></div></div><p class="muted" style="margin-bottom:12px">Seus dados são salvos na nuvem automaticamente e aparecem em qualquer aparelho em que você entrar com esta conta.</p>`:`<p class="muted" style="margin-bottom:12px">O login com Google ainda não está ativo neste site. Seus dados ficam só neste aparelho; use o backup para guardá-los.</p>`}<div class="row end"><button class="btn ghost" onclick="exportBk()">Exportar backup</button><button class="btn ghost" onclick="$('#imp').click()">Importar backup</button>${u?`<button class="btn" onclick="closeM();cloudOut()">Sair</button>`:""}</div><input type="file" id="imp" accept=".json,application/json" hidden onchange="importBk(this)">`;$("#m").classList.add("on")}
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 function toast(t,c){const e=document.createElement("div");e.className="toast "+(c||"");e.textContent=t;$("#toasts").appendChild(e);setTimeout(()=>e.remove(),3900)}
 function rain(list,n){if(calm())return;const f=document.createElement("div");f.className="fx";for(let i=0;i<n;i++){const s=document.createElement("i");s.textContent=list[i%list.length];s.style.left=Math.random()*100+"%";s.style.fontSize=14+Math.random()*18+"px";s.style.animationDuration=1.8+Math.random()*1.6+"s";s.style.animationDelay=Math.random()*.6+"s";f.appendChild(s)}document.body.appendChild(f);setTimeout(()=>f.remove(),4600)}
@@ -304,7 +314,7 @@ const l=S.limit>0?S.limit:t.ganho,r=l?t.gasto/l:0,lb=S.limit>0?"seu limite de "+
 if(r>=1)a.push({c:"d",i:"🚨",t:"Gastos passaram de "+lb,s:"Você gastou "+R(t.gasto)+" de "+R(l)+"."});
 else if(r>=.8)a.push({c:"w",i:"⚠️",t:"Você já usou "+Math.round(r*100)+"% de "+lb,s:"Restam "+R(l-t.gasto)+" neste mês."});
 const o={d:0,w:1,"":2,ok:3};return a.sort((x,y)=>o[x.c]-o[y.c])}
-function alertsHtml(){const a=alerts();return`<div class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Lembretes</h3><div class="row"><button class="btn ghost sm" onclick="limitForm()">Limite de gastos</button><button class="btn ghost sm" onclick="installGuide()">📲 Instalar no celular</button></div></div>${a.length?a.map(x=>`<div class="alert ${x.c}"><i class="ai">${x.i}</i><div class="grow"><b>${h(x.t)}</b><div class="muted">${h(x.s)}</div></div>${x.b?`<button class="btn sm" onclick="${x.b[1]}">${x.b[0]}</button>`:""}</div>`).join(""):`<div class="empty">Nenhum lembrete por enquanto. Tudo em dia ✨</div>`}</div>`}
+function alertsHtml(){const a=alerts();return`<div class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Lembretes</h3><div class="row"><button class="btn ghost sm" onclick="limitForm()">Limite de gastos</button><button class="btn ghost sm" onclick="installGuide()">📲 Instalar no celular</button><button class="btn ghost sm" onclick="accountForm()">👤 Conta</button><span class="tag" id="sync">${syncSt}</span></div></div>${a.length?a.map(x=>`<div class="alert ${x.c}"><i class="ai">${x.i}</i><div class="grow"><b>${h(x.t)}</b><div class="muted">${h(x.s)}</div></div>${x.b?`<button class="btn sm" onclick="${x.b[1]}">${x.b[0]}</button>`:""}</div>`).join(""):`<div class="empty">Nenhum lembrete por enquanto. Tudo em dia ✨</div>`}</div>`}
 function notify(){alerts().filter(x=>x.c!=="ok").slice(0,3).forEach((x,i)=>setTimeout(()=>toast(x.i+" "+x.t,x.c),i*700))}
 function limitForm(){form("Limite mensal de gastos",[{k:"v",l:"Máximo para gastar por mês (R$). Use 0 para usar sua renda do mês.",t:"number"}],{v:S.limit||0},o=>{S.limit=o.v;toast("Limite atualizado ✓")})}
 function payCell(x){return x.paid===nowYM?`<span class="tag pop">✓ recebido</span>`:`dia ${x.day||14} <button class="btn sm" onclick="receive('${x.id}')">Recebi</button>`}
@@ -314,6 +324,40 @@ $("#mb").innerHTML=`<h3>Instalar no celular</h3><p class="muted" style="margin-b
 $("#m").classList.add("on");$("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(U);toast("Link copiado ✓")}catch(e){$("#lnk").select();toast("Selecione o link e copie","w")}}}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();tick();lockShow();
+</script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const C=window.FB_CONFIG,LG=$("#login"),say=t=>{$("#lgm").textContent=t};
+if(!C||!C.apiKey||/COLE/.test(C.apiKey)){setSync("☁️ Local (nuvem não configurada)")}
+else{
+const app=initializeApp(C),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+let ref=null,unsub=null,timer=null,last="";
+async function push(){if(!ref)return;last=JSON.stringify(S);if(!navigator.onLine)setSync("☁️ Offline: envia ao reconectar");try{await setDoc(ref,{json:last,updated:Date.now()});try{localStorage.removeItem("fin-dirty")}catch(e){}setSync("☁️ Sincronizado")}catch(e){setSync("☁️ Erro ao enviar: dados seguros no aparelho")}}
+window.cloudPush=()=>{if(!ref)return;setSync("☁️ Salvando…");clearTimeout(timer);timer=setTimeout(push,700)};
+const listen=()=>{unsub&&unsub();unsub=onSnapshot(ref,s=>{if(s.metadata.hasPendingWrites)return;const j=s.exists()&&s.data().json;if(j&&j!==last){last=j;try{setData(JSON.parse(j));setSync("☁️ Sincronizado")}catch(e){}}})};
+function ask(){$("#mb").innerHTML=`<h3>Primeiro acesso</h3><p class="muted" style="margin-bottom:6px">Sua conta ainda não tem dados na nuvem. Quer enviar os dados que estão neste aparelho?</p><p class="muted">Se aparecerem só os dados de exemplo, escolha começar do zero.</p><div class="row end"><button class="btn ghost" id="nz">Começar do zero</button><button class="btn" id="up">Enviar daqui</button></div>`;$("#m").classList.add("on");
+$("#up").onclick=async()=>{closeM();await push();listen()};
+$("#nz").onclick=async()=>{closeM();setData({});await push();listen()}}
+async function init(u){ref=doc(db,"users",u.uid);let s=null;try{s=await getDoc(ref)}catch(e){}
+if(s&&s.exists()&&s.data().json){if(localStorage.getItem("fin-dirty")==="1"){await push();listen();return}last=s.data().json;try{setData(JSON.parse(last))}catch(e){}listen();setSync("☁️ Sincronizado")}
+else if(s){ask()}
+else{ref=null;setSync("☁️ Sem conexão: usando dados do aparelho")}}
+onAuthStateChanged(auth,u=>{window.fbUser=u;window.cloudOn=!!u;if(u){LG.classList.remove("on");init(u)}else{ref=null;unsub&&unsub();LG.classList.add("on")}});
+addEventListener("online",()=>{if(auth.currentUser&&!ref)init(auth.currentUser)});
+getRedirectResult(auth).catch(()=>{});
+$("#gbtn").onclick=async()=>{say("Abrindo o Google…");const p=new GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+try{await signInWithPopup(auth,p);say("")}catch(e){const c=e.code||"";
+if(c==="auth/popup-blocked"||c==="auth/operation-not-supported-in-this-environment"){say("Redirecionando…");try{await signInWithRedirect(auth,p)}catch(x){say("Não foi possível abrir o login: "+(x.code||x.message))}}
+else if(c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request")say("Login cancelado. Toque para tentar de novo.");
+else if(c==="auth/unauthorized-domain")say("Domínio não autorizado: adicione "+location.hostname+" em Authentication > Configurações > Domínios autorizados.");
+else if(c==="auth/operation-not-allowed")say("Ative o provedor Google em Authentication > Método de login.");
+else say("Erro: "+(c||e.message))}};
+window.cloudOut=async()=>{try{if(ref&&localStorage.getItem("fin-dirty")==="1")await Promise.race([push(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+unsub&&unsub();clearTimeout(timer);ref=null;window.cloudOn=false;try{localStorage.removeItem(K);localStorage.removeItem("fin-dirty")}catch(e){}
+S={tx:[],goals:[],fiis:[],sav:[]};await signOut(auth);render()};
+}
 </script>
 </body>
 </html>
