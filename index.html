@@ -244,10 +244,10 @@ return`<div class="top"><h1>Olá! Seu mês em um olhar</h1>${mp()}</div>${alerts
 <div class="grid g2"><div class="card"><h3>Últimos 6 meses</h3><div class="chart">${chart}</div><div class="leg"><span><i style="background:#4f2bff"></i>Ganhos</span><span><i style="background:#ff9f5a"></i>Gastos</span></div></div>
 <div class="card"><h3>Para onde foi o dinheiro</h3>${cl.length?cl.map(([c,v])=>`<div class="cat"><div><span>${h(c)}</span><b>${R(v)}</b></div><div class="bar"><i style="width:${v/t.gasto*100}%"></i></div></div>`).join(""):`<div class="empty">Sem gastos neste mês.</div>`}</div></div>
 <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Minhas metas</h3><button class="btn ghost sm" onclick="go('goals')">Ver todas</button></div>${S.goals.length?S.goals.map(g=>goalCard(g,0)).join("<hr style='border:0;border-top:1px solid var(--bd);margin:14px 0'>"):`<div class="empty">Crie sua primeira meta em Metas.</div>`}</div>`}
-function txv(){const t=tot(ym),list=S.tx.filter(x=>inM(x,ym)&&(flt==="all"||x.type===flt)).sort((a,b)=>a.date.slice(8)-b.date.slice(8));
-const tb=[["all","Todos"],["ganho","Ganhos"],["fixo","Gastos fixos"],["avulso","Avulsos"]];
+function txv(){const t=tot(ym),list=S.tx.filter(x=>inM(x,ym)&&(flt==="all"||(flt==="aberto"?x.type!=="ganho"&&!isPaid(x,ym):x.type===flt))).sort((a,b)=>a.date.slice(8)-b.date.slice(8));
+const tb=[["all","Todos"],["ganho","Ganhos"],["fixo","Gastos fixos"],["avulso","Avulsos"],["aberto","Em aberto"]];
 return`<div class="top"><h1>Lançamentos</h1>${mp()}</div>
-<div class="grid"><div class="card kpi"><small>Ganhos</small><b class="pos">${R(t.ganho)}</b></div><div class="card kpi"><small>Gastos fixos</small><b>${R(t.fixo)}</b></div><div class="card kpi"><small>Débitos avulsos</small><b>${R(t.avulso)}</b></div><div class="card kpi hero"><small>Saldo</small><b>${R(t.saldo)}</b></div><div class="card kpi"><small>Já pago</small><b class="pos">${R(paidTot(ym))}</b></div><div class="card kpi"><small>Falta pagar</small><b class="neg">${R(t.gasto-paidTot(ym))}</b></div></div>
+<div class="grid"><div class="card kpi"><small>Ganhos</small><b class="pos">${R(t.ganho)}</b></div><div class="card kpi"><small>Gastos fixos a pagar</small><b id="k-fixo">${R(openTot(ym,"fixo"))}</b><small>de ${R(t.fixo)} no mês</small></div><div class="card kpi"><small>Débitos avulsos a pagar</small><b id="k-avulso">${R(openTot(ym,"avulso"))}</b><small>de ${R(t.avulso)} no mês</small></div><div class="card kpi hero"><small>Saldo</small><b>${R(t.saldo)}</b></div><div class="card kpi"><small>Já pago</small><b class="pos" id="k-pago">${R(paidTot(ym))}</b></div><div class="card kpi"><small>Falta pagar</small><b class="neg" id="k-falta">${R(t.gasto-paidTot(ym))}</b></div></div>
 <div class="row" style="margin-bottom:14px"><button class="btn" onclick="txForm('ganho')">+ Ganho</button><button class="btn" onclick="txForm('fixo')">+ Gasto fixo</button><button class="btn" onclick="txForm('avulso')">+ Débito avulso</button><button class="btn ghost" onclick="payAll('${ym}')">✓ Quitar todos do mês</button></div>
 <div class="card"><div class="tabs">${tb.map(([k,l])=>`<button class="${flt===k?"on":""}" onclick="flt='${k}';render()">${l}</button>`).join("")}</div>
 ${list.length?`<div class="wrap"><table><tr><th>Dia</th><th>Descrição</th><th>Tipo</th><th class="r">Valor</th><th></th></tr>${list.map(x=>`<tr class="${x.id===lastId?"pulse":""} ${isPaid(x,ym)?"paid":""}"><td style="white-space:nowrap">${x.type!=="ganho"?`<button class="chk ${isPaid(x,ym)?"on":""}" onclick="togglePaid('${x.id}','${ym}')" aria-label="Marcar como pago">✓</button>`:""}${x.date.slice(8)}</td><td><span class="dsc">${h(x.desc)}</span> ${x.type!=="ganho"&&isPaid(x,ym)?`<span class="tag" style="color:var(--ok)">✓ pago</span> `:x.type!=="ganho"&&ym===nowYM&&+x.date.slice(8)<new Date().getDate()?`<span class="tag" style="color:var(--bad)">em aberto</span> `:""}${x.rec?`<span class="tag">todo mês</span>`:""}${x.n>1?`<span class="tag">parcela ${diffM(ym,x.date.slice(0,7))+1}/${x.n}</span><div class="muted" style="font-size:12px">Total ${R(x.tot||x.val*x.n)} · termina em ${mLabel(addM(x.date.slice(0,7),x.n-1),1)}</div>`:""}</td><td><span class="tag">${x.type==="ganho"?"Ganho":h(x.cat)}</span></td><td class="r ${x.type==="ganho"?"pos":"neg"}"><b>${x.type==="ganho"?"+":"−"}${R(x.val)}</b></td><td class="r"><button class="btn ghost sm" onclick="txForm('','${x.id}')">Editar</button> <button class="btn ghost sm" onclick="del('tx','${x.id}')">✕</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada por aqui. Adicione um lançamento acima.</div>`}</div>`}
@@ -304,14 +304,18 @@ $("#lock").addEventListener("pointermove",e=>{const l=$("#lock");l.style.setProp
 setInterval(tick,1000);
 let lastId="",syncSt="☁️ Local";
 const isPaid=(x,m)=>(x.pg||[]).includes(m);
+const openTot=(m,ty)=>S.tx.filter(x=>x.type===ty&&inM(x,m)&&!isPaid(x,m)).reduce((a,b)=>a+b.val,0);
+const snap=m=>({fixo:openTot(m,"fixo"),avulso:openTot(m,"avulso"),falta:tot(m).gasto-paidTot(m),pago:paidTot(m)});
+function tween(id,a,b){const e=document.getElementById(id);if(!e||a===b||calm())return;const t0=performance.now();(function f(t){const p=Math.min((t-t0)/700,1);e.textContent=R(a+(b-a)*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)}
+function fx(b4,m){const n=snap(m);["fixo","avulso","falta","pago"].forEach(k=>tween("k-"+k,b4[k],n[k]))}
 const paidTot=m=>S.tx.filter(x=>x.type!=="ganho"&&inM(x,m)&&isPaid(x,m)).reduce((a,b)=>a+b.val,0);
 const openCount=m=>S.tx.filter(x=>x.type!=="ganho"&&inM(x,m)&&!isPaid(x,m)).length;
-function togglePaid(id,m){const x=S.tx.find(t=>t.id===id);if(!x)return;x.pg=x.pg||[];const i=x.pg.indexOf(m);
-if(i>=0){x.pg.splice(i,1);save();render();toast("Voltou para em aberto");return}
-x.pg.push(m);save();render();toast(x.desc+" quitado ✅","ok");
+function togglePaid(id,m){const x=S.tx.find(t=>t.id===id);if(!x)return;const b4=snap(m);x.pg=x.pg||[];const i=x.pg.indexOf(m);
+if(i>=0){x.pg.splice(i,1);save();render();fx(b4,m);toast("Voltou para em aberto");return}
+x.pg.push(m);save();render();fx(b4,m);toast(x.desc+" quitado ✅","ok");
 if(!openCount(m)){toast("Todas as contas de "+mLabel(m,1)+" quitadas! 🎉","ok");rain(["🎉","💜","✨","🪙","✅"],40)}else rain(["✅","✨"],12)}
-function payAll(m){let c=0;S.tx.forEach(x=>{if(x.type!=="ganho"&&inM(x,m)&&!isPaid(x,m)){x.pg=x.pg||[];x.pg.push(m);c++}});
-if(!c){toast("Nada em aberto neste mês");return}save();render();toast(c+(c>1?" contas quitadas":" conta quitada")+" ✅","ok");rain(["🎉","✅","💜","✨"],40)}
+function payAll(m){const b4=snap(m);let c=0;S.tx.forEach(x=>{if(x.type!=="ganho"&&inM(x,m)&&!isPaid(x,m)){x.pg=x.pg||[];x.pg.push(m);c++}});
+if(!c){toast("Nada em aberto neste mês");return}save();render();fx(b4,m);toast(c+(c>1?" contas quitadas":" conta quitada")+" ✅","ok");rain(["🎉","✅","💜","✨"],40)}
 const DUR=[["1","Só neste mês (à vista)"],["0","Todo mês, sem fim"],...[2,3,4,5,6,7,8,9,10,11,12,15,18,24,30,36,48,60].map(n=>[String(n),n+" meses (parcelado em "+n+"x)"])];
 function setSync(t){syncSt=t;const e=$("#sync");if(e)e.textContent=t}
 function setData(o){S={tx:[],goals:[],fiis:[],sav:[],...o};try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}
